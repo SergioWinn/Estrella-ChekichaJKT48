@@ -422,7 +422,6 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
           ) : null}
           {showComparisonResults ? (
             <>
-              <p className="mt-5 text-sm text-[var(--muted)]">Unrecorded first, then oldest last date.</p>
               <table className="mt-3 w-full table-fixed text-left text-xs sm:text-sm">
                 <thead className="text-[var(--muted)]"><tr><th scope="col" className="w-[38%] p-2">Member</th><th scope="col" className="w-[42%] p-2">Last Chekicha</th><th scope="col" className="w-[20%] p-2 text-right">Times</th></tr></thead>
                 <tbody>{comparisonResults.map((member) => (

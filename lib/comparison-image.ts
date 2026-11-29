@@ -27,7 +27,7 @@ export async function createComparisonImage(members: ComparisonImageMember[], th
   if (!context) throw new Error("Canvas is unavailable");
   const colors = imageThemes[theme];
   const font = getComputedStyle(document.body).fontFamily;
-  const headerOffset = showLabel ? 36 : 0;
+  const tableTop = showLabel ? 300 : 264;
   context.font = `28px ${font}`;
   const rows = members.map((member) => {
     const lines = [""];
@@ -43,7 +43,7 @@ export async function createComparisonImage(members: ComparisonImageMember[], th
   });
 
   canvas.width = 1080;
-  canvas.height = 300 + headerOffset + rows.reduce((height, row) => height + row.height, 0) + 124;
+  canvas.height = tableTop + rows.reduce((height, row) => height + row.height, 0) + 124;
   context.fillStyle = colors.background;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.textBaseline = "top";
@@ -56,14 +56,13 @@ export async function createComparisonImage(members: ComparisonImageMember[], th
   context.fillStyle = colors.muted;
   context.font = `23px ${font}`;
   context.fillText("Show/event only · Excludes birthday & graduation", 64, 158);
-  context.fillText("Unrecorded first, then oldest last date", 64, 194);
-  if (showLabel) context.fillText(showLabel, 64, 230, 952);
-  context.fillText("Member", 64, 258 + headerOffset);
-  context.fillText("Last Chekicha", 560, 258 + headerOffset);
+  if (showLabel) context.fillText(showLabel, 64, 194, 952);
+  context.fillText("Member", 64, tableTop - 42);
+  context.fillText("Last Chekicha", 560, tableTop - 42);
   context.textAlign = "right";
-  context.fillText("Times", 1016, 258 + headerOffset);
+  context.fillText("Times", 1016, tableTop - 42);
 
-  let y = 300 + headerOffset;
+  let y = tableTop;
   for (const { member, lines, height } of rows) {
     context.fillStyle = colors.border;
     context.fillRect(64, y, 952, 1);

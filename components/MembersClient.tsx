@@ -3,6 +3,7 @@
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 */
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import useSWR from "swr";
 
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
@@ -10,12 +11,19 @@ import { MediaPlaceholder } from "@/components/MediaPlaceholder";
 import { CloseIcon } from "@/components/UiIcons";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
 import { compareMembersByLastCheki, getMemberChekiSummary, memberMatchesQuery, memberSortName } from "@/lib/archive-data.ts";
+import { getLineupComparison, type ChekiScheduleShow } from "@/lib/cheki-schedule.ts";
 import { copyComparisonImage } from "@/lib/comparison-image.ts";
 import { formatEventDate } from "@/lib/format.ts";
 import { STATUS_OPTIONS as MEMBER_STATUS_OPTIONS } from "@/lib/v2-helpers.ts";
 import type { MemberChekiStats, MemberHistoryEntry, MemberRecord, OverviewLeaderboardEntry } from "@/lib/types.ts";
 
 const STATUS_OPTIONS = ["All", ...MEMBER_STATUS_OPTIONS] as const;
+
+function scheduledShowLabel(show: ChekiScheduleShow) {
+  const date = formatEventDate(`${show.date}T00:00:00+07:00`);
+  const title = show.team ? `${show.title} (${show.team})` : show.title;
+  return `${date} · ${show.time ? `${show.time} WIB` : "Time TBD"} · ${title}`;
+}
 
 function MemberStatusSelect({ id, value, onChange }: {
   id: string;
@@ -82,6 +90,9 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
   const [comparisonSeries, setComparisonSeries] = useState("");
   const [comparisonIds, setComparisonIds] = useState<string[]>([]);
   const [comparisonReady, setComparisonReady] = useState(false);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [comparisonMode, setComparisonMode] = useState<"free" | "schedule">("free");
+  const [selectedShowId, setSelectedShowId] = useState("");
   const [copying, setCopying] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
@@ -131,7 +142,32 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
     (comparisonStatus === "All" || member.status?.toUpperCase() === comparisonStatus) &&
     (!comparisonSeriesKey || seriesByMemberId.get(member.id)?.includes(comparisonSeriesKey)),
   ).toSorted((a, b) => memberSortName(a).localeCompare(memberSortName(b)));
-  const comparisonResults = members.filter((member) => comparisonIds.includes(member.id)).toSorted(compareMembersByLastCheki);
+  const isSchedule = comparisonMode === "schedule";
+  const { data: shows, error: scheduleError, isValidating: loadingSchedule, mutate: reloadSchedule } = useSWR<ChekiScheduleShow[]>(
+    comparisonOpen && isSchedule ? "/api/cheki-schedule" : null,
+    async (url: string) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Could not load upcoming shows.");
+      return response.json();
+    },
+    { refreshInterval: 30_000, shouldRetryOnError: false },
+  );
+  const showOptions = shows?.map((show) => ({ ...show, label: scheduledShowLabel(show) }));
+  const selectedShow = isSchedule ? showOptions?.find((show) => show.id === selectedShowId) : undefined;
+  const comparisonResults = isSchedule
+    ? getLineupComparison(selectedShow?.lineup ?? [], members)
+    : members.filter((member) => comparisonIds.includes(member.id)).toSorted(compareMembersByLastCheki);
+  const showComparisonResults = isSchedule ? comparisonResults.length > 0 : comparisonReady;
+
+  function openComparison() {
+    setComparisonReady(false);
+    setComparisonMode("free");
+    setSelectedShowId("");
+    setCopied(false);
+    setCopyError("");
+    setComparisonOpen(true);
+    comparisonDialogRef.current?.showModal();
+  }
 
   async function copyComparison() {
     if (!canCopyImage) return;
@@ -140,7 +176,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
     setCopyError("");
     try {
       const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-      await copyComparisonImage(comparisonResults, theme);
+      await copyComparisonImage(comparisonResults, theme, selectedShow?.label);
       setCopied(true);
     } catch {
       setCopyError("Could not copy image. Allow clipboard access and use a supported browser over HTTPS.");
@@ -279,7 +315,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
               <FilterPill onClick={() => setShowEventOnly(false)} active={!showEventOnly}>All types</FilterPill>
               <FilterPill onClick={() => setShowEventOnly(true)} active={showEventOnly}>Show/event only</FilterPill>
             </div>
-            <button type="button" aria-label="Compare members" aria-haspopup="dialog" className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--accent-soft-strong)] bg-[var(--accent-soft)] px-3 py-2 text-sm font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--surface-hover)]" onClick={() => { setComparisonReady(false); setCopied(false); setCopyError(""); comparisonDialogRef.current?.showModal(); }}>
+            <button type="button" aria-label="Compare members" aria-haspopup="dialog" className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--accent-soft-strong)] bg-[var(--accent-soft)] px-3 py-2 text-sm font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--surface-hover)]" onClick={openComparison}>
               <svg aria-hidden="true" className="size-4 shrink-0" fill="none" viewBox="0 0 24 24"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
               Compare
             </button>
@@ -331,6 +367,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
         aria-labelledby="comparison-title"
         className="app-modal-dialog m-auto max-h-[100dvh] w-full max-w-none overflow-visible bg-transparent p-3 text-[var(--foreground)] sm:p-6"
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        onClose={() => setComparisonOpen(false)}
       >
         <div className="comparison-content mx-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-modal)] sm:max-h-[calc(100dvh-3rem)]" onClick={(event) => event.stopPropagation()}>
           <header className="archive-sticky-header comparison-header flex items-center justify-between gap-4">
@@ -338,17 +375,63 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
             <button type="button" aria-label="Close comparison" onClick={() => comparisonDialogRef.current?.close()} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--surface-hover)]"><CloseIcon className="size-4" /></button>
           </header>
           <p className="mt-2 text-sm text-[var(--muted)]">Show/event Chekicha only. Excludes birthday & graduation.</p>
-          {comparisonReady ? (
+          {!comparisonReady ? (
+            <fieldset disabled={copying} className="mt-4">
+              <legend className="text-sm font-semibold text-[var(--muted-strong)]">Compare mode</legend>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {([["free", "Free"], ["schedule", "Cheki Schedule"]] as const).map(([mode, label]) => (
+                  <label key={mode} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm has-checked:border-[var(--accent-soft-strong)] has-checked:bg-[var(--accent-soft)]">
+                    <input type="radio" name="comparison-mode" value={mode} checked={comparisonMode === mode} className="size-4 accent-[var(--accent)]" onChange={() => {
+                      setComparisonMode(mode);
+                      setCopied(false);
+                      setCopyError("");
+                    }} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          {isSchedule ? (
+            <div className="mt-4 grid gap-2">
+              <a href="https://arsip.jeketoy.lol/#/mendatang" target="_blank" rel="noreferrer" className="w-fit text-sm text-[var(--accent)] underline underline-offset-4">Schedule from Arsip Jeketoy</a>
+              {showOptions?.length ? (
+                <div className="grid gap-1">
+                  <label htmlFor="comparison-show" className="text-sm font-semibold text-[var(--muted-strong)]">Upcoming show</label>
+                  <select id="comparison-show" value={selectedShow?.id ?? ""} disabled={copying} className="app-input min-h-12 w-full min-w-0 px-3 text-base" onChange={(event) => {
+                    setSelectedShowId(event.target.value);
+                    setCopied(false);
+                    setCopyError("");
+                  }}>
+                    <option value="">Choose a show</option>
+                    {showOptions.map((show) => <option key={show.id} value={show.id}>{show.label}</option>)}
+                  </select>
+                </div>
+              ) : null}
+              <p role="status" className="text-sm text-[var(--muted)]">
+                {loadingSchedule && !shows ? "Loading upcoming shows…" : null}
+                {shows && !shows.length && !scheduleError ? "No upcoming Chekicha shows awaiting results." : null}
+                {selectedShow ? (selectedShow.lineup.length ? `${selectedShow.lineup.length} members in the lineup` : "Lineup has not been announced yet.") : null}
+              </p>
+              {scheduleError && !loadingSchedule ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="alert" className="text-sm text-[var(--danger-foreground)]">Could not refresh upcoming shows.</p>
+                  <button type="button" disabled={copying} onClick={() => void reloadSchedule().catch(() => {})} className="archive-secondary-action">Retry</button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {showComparisonResults ? (
             <>
               <p className="mt-5 text-sm text-[var(--muted)]">Unrecorded first, then oldest last date.</p>
               <table className="mt-3 w-full table-fixed text-left text-xs sm:text-sm">
                 <thead className="text-[var(--muted)]"><tr><th scope="col" className="w-[38%] p-2">Member</th><th scope="col" className="w-[42%] p-2">Last Chekicha</th><th scope="col" className="w-[20%] p-2 text-right">Times</th></tr></thead>
                 <tbody>{comparisonResults.map((member) => (
-                  <tr key={member.id} className="border-t border-[var(--border)]"><th scope="row" className="break-words p-2 font-semibold">{member.nickname || member.full_name}</th><td className="p-2 text-[var(--muted-strong)]">{member.lastShowEventTime ? formatEventDate(member.lastShowEventTime) : "Not recorded"}</td><td className="p-2 text-right">{member.showEventCheki}</td></tr>
+                  <tr key={member.id} className="border-t border-[var(--border)]"><th scope="row" className="break-words p-2 font-semibold">{member.nickname || member.full_name}</th><td className="p-2 text-[var(--muted-strong)]">{member.showEventCheki === null ? "Member not matched" : member.lastShowEventTime ? formatEventDate(member.lastShowEventTime) : "Not recorded"}</td><td className="p-2 text-right">{member.showEventCheki ?? "—"}</td></tr>
                 ))}</tbody>
               </table>
               <div className="mt-5 flex flex-wrap gap-2">
-                <button type="button" disabled={copying} className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50" onClick={() => { setComparisonReady(false); setCopied(false); setCopyError(""); }}>Edit selection</button>
+                {!isSchedule ? <button type="button" disabled={copying} className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50" onClick={() => { setComparisonReady(false); setCopied(false); setCopyError(""); }}>Edit selection</button> : null}
                 {canCopyImage ? <button type="button" disabled={copying} aria-busy={copying} onClick={copyComparison} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-foreground)] hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50">{copying ? "Copying…" : "Copy image"}</button> : null}
               </div>
               {canCopyImage ? <>
@@ -356,7 +439,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
                 {copyError ? <p role="alert" className="mt-3 text-sm text-[var(--danger-foreground)]">{copyError}</p> : null}
               </> : null}
             </>
-          ) : (
+          ) : !isSchedule ? (
             <>
               <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <input
@@ -397,7 +480,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
                 <button type="button" disabled={comparisonIds.length < 2} onClick={() => setComparisonReady(true)} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-foreground)] hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50">Compare selected</button>
               </div>
             </>
-          )}
+          ) : null}
         </div>
       </dialog>
 

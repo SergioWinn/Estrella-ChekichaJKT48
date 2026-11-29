@@ -113,6 +113,8 @@ For regular shows, `event_series` should normally match the show name. Events th
 
 Existing Roulette rows should be backfilled before deploying the application. Rows without `event_series` remain compatible and fall back to `event_name`, but newly created event presets should always define the intended series.
 
+Apply [the Cheki lineup cache migration](supabase/migrations/20261129000100_cheki_lineup_cache.sql) before deploying Cheki Schedule. Supabase refreshes the cache from Arsip Jeketoy every two minutes. Each run removes lineups with no remaining Cheki slots or whose Cheki sessions have ended. During a source outage it keeps the last successful lineup for any show that still qualifies.
+
 ### Local Development
 
 ```bash
@@ -146,7 +148,7 @@ This project is designed to deploy cleanly on Vercel.
 
 1. Push the repository to GitHub.
 2. Import the repository into Vercel.
-3. Apply the required Supabase schema, including both `event_series` columns.
+3. Apply the required Supabase schema, including both `event_series` columns and the Cheki lineup cache migration.
 4. Backfill `event_series` for existing Roulette rows and presets.
 5. Add the three environment variables from `.env.local` to the Vercel project.
 6. Deploy.

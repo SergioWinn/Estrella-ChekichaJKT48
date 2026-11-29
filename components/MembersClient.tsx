@@ -379,7 +379,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
             <fieldset disabled={copying} className="mt-4">
               <legend className="text-sm font-semibold text-[var(--muted-strong)]">Compare mode</legend>
               <div className="mt-1 flex flex-wrap gap-2">
-                {([["free", "Free"], ["schedule", "Cheki Schedule"]] as const).map(([mode, label]) => (
+                {([["free", "Free"], ["schedule", "Upcoming Show"]] as const).map(([mode, label]) => (
                   <label key={mode} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm has-checked:border-[var(--accent-soft-strong)] has-checked:bg-[var(--accent-soft)]">
                     <input type="radio" name="comparison-mode" value={mode} checked={comparisonMode === mode} className="size-4 accent-[var(--accent)]" onChange={() => {
                       setComparisonMode(mode);
@@ -394,10 +394,9 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
           ) : null}
           {isSchedule ? (
             <div className="mt-4 grid gap-2">
-              <a href="https://arsip.jeketoy.lol/#/mendatang" target="_blank" rel="noreferrer" className="w-fit text-sm text-[var(--accent)] underline underline-offset-4">Schedule from Arsip Jeketoy</a>
               {showOptions?.length ? (
                 <div className="grid gap-1">
-                  <label htmlFor="comparison-show" className="text-sm font-semibold text-[var(--muted-strong)]">Upcoming show</label>
+                  <label htmlFor="comparison-show" className="text-sm font-semibold text-[var(--muted-strong)]">Show</label>
                   <select id="comparison-show" value={selectedShow?.id ?? ""} disabled={copying} className="app-input min-h-12 w-full min-w-0 px-3 text-base" onChange={(event) => {
                     setSelectedShowId(event.target.value);
                     setCopied(false);

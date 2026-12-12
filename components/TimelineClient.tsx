@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
+import { LayoutToggle } from "@/components/LayoutToggle";
 import { MediaPlaceholder } from "@/components/MediaPlaceholder";
 import { countPendingSlots, groupTimelineByMonth, memberSortName } from "@/lib/archive-data.ts";
 import { formatEventTime } from "@/lib/format.ts";
@@ -82,7 +83,7 @@ export function TimelineClient({ events }: { events: TimelineEvent[] }) {
             <label>Team<select className="app-input" value={activeTeam} disabled={teams.length <= 1} onChange={(event) => setTeamFilter(event.target.value)}><option value="All">{teams.length === 1 ? teams[0] : "All teams"}</option>{teams.length > 1 && teams.map((team) => <option key={team} value={team}>{team} ({teamCounts[team]})</option>)}</select></label>
             {filterType === "Roulette" && <label>Series<select className="app-input" value={activeSeries} onChange={(event) => setRouletteSeries(event.target.value)}><option value="All">All roulette series</option>{series.map((name) => <option key={name}>{name}</option>)}</select></label>}
         </div>
-        <p className="timeline-status" aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 ? "event" : "events"}{pending > 0 && <> · {pending} {pending === 1 ? "slot" : "slots"} awaiting results</>}</p>
+        <div className="timeline-status list-meta-row"><p aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 ? "event" : "events"}{pending > 0 && <> · {pending} {pending === 1 ? "slot" : "slots"} awaiting results</>}</p><LayoutToggle /></div>
       </section>
 
       {sections.length > 0 ? (

@@ -369,3 +369,85 @@ button.archive-member-row:hover { background: var(--surface-hover); }
   .admin-editor-back { display: none; }
   .admin-queue-row { grid-template-columns: minmax(0, 1fr) minmax(13rem, 1fr) auto; gap: 1rem; }
 }
+
+/* List / grid layout preference (components/LayoutToggle.tsx) */
+.list-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-inline-size: 0; }
+.list-meta-row > p { flex: 1 1 auto; min-inline-size: 0; }
+.list-meta-row:not(:has(.layout-toggle)) { display: contents; }
+.list-meta-row:not(:has(.layout-toggle)) > p:empty { position: absolute; }
+.layout-toggle { display: inline-flex; flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.layout-toggle button { display: grid; place-items: center; inline-size: 2.75rem; min-block-size: 2.625rem; color: var(--muted); cursor: pointer; transition: background-color 160ms var(--ease-out, ease-out), color 160ms var(--ease-out, ease-out); }
+.layout-toggle button + button { border-inline-start: 1px solid var(--border); }
+.layout-toggle button:hover { background: var(--surface-hover); color: var(--foreground); }
+.layout-toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.layout-toggle button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+
+/* Member grid: Directory, Ranking, My collection */
+:root[data-list-layout="grid"] .archive-member-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
+  gap: 0.6rem;
+  border: 0;
+  background: none;
+}
+:root[data-list-layout="grid"] .archive-member-list > li { display: grid; }
+:root[data-list-layout="grid"] .archive-member-list > li + li { border-block-start: 0; }
+:root[data-list-layout="grid"] .archive-member-list > li > .archive-member-row {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: end;
+  gap: 0.55rem 0.5rem;
+  padding: 0.5rem 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+:root[data-list-layout="grid"] .archive-member-list .archive-card-photo { grid-column: 1 / -1; inline-size: 100%; }
+:root[data-list-layout="grid"] .archive-member-list .archive-member-identity { align-self: start; }
+:root[data-list-layout="grid"] .archive-member-list .archive-member-quantity { align-self: start; }
+:root[data-list-layout="grid"] .archive-member-list .member-ranking-place {
+  position: absolute;
+  inset-block-start: 0.85rem;
+  inset-inline-start: 0.85rem;
+  z-index: 1;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  font-size: 0.8rem;
+}
+
+/* Timeline grid */
+:root[data-list-layout="grid"] .timeline-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.6rem;
+  border: 0;
+  background: none;
+}
+:root[data-list-layout="grid"] .timeline-rows .timeline-row {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 0.55rem;
+  padding: 0.5rem 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+:root[data-list-layout="grid"] .timeline-rows .timeline-art { inline-size: 100%; }
+:root[data-list-layout="grid"] .timeline-rows .timeline-art-placeholder > span { inline-size: 3rem; block-size: 3rem; }
+:root[data-list-layout="grid"] .timeline-rows .timeline-art-placeholder svg { inline-size: 1.5rem; block-size: 1.5rem; }
+:root[data-list-layout="grid"] .timeline-rows .timeline-slots {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  padding: 0.5rem 0 0;
+  border-block-start: 1px solid var(--border);
+  border-inline-start: 0;
+}
+@media (min-width: 48rem) {
+  :root[data-list-layout="grid"] .timeline-rows { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; }
+  :root[data-list-layout="grid"] .archive-member-list { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.75rem; }
+}

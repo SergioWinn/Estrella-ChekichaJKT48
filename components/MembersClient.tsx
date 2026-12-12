@@ -7,6 +7,7 @@ import useSWR from "swr";
 
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
+import { LayoutToggle } from "@/components/LayoutToggle";
 import { MediaPlaceholder } from "@/components/MediaPlaceholder";
 import { CloseIcon } from "@/components/UiIcons";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
@@ -257,9 +258,12 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
             </div>
           </search>
         )}
-        <p role="status" className="mb-2 text-sm text-[var(--muted)] empty:mb-0">
-          {rankingFiltered && (visibleRanking.length ? `${visibleRanking.length} ${visibleRanking.length === 1 ? "match" : "matches"}` : "No ranked members match these filters.")}
-        </p>
+        <div className="list-meta-row mb-2">
+          <p role="status" className="text-sm text-[var(--muted)]">
+            {rankingFiltered && (visibleRanking.length ? `${visibleRanking.length} ${visibleRanking.length === 1 ? "match" : "matches"}` : "No ranked members match these filters.")}
+          </p>
+          {visibleRanking.length > 0 && <LayoutToggle />}
+        </div>
         {visibleRanking.length > 0 && (
           <ol className="archive-member-list" role="list" aria-label="Show/event Chekicha ranking">
             {visibleRanking.map((entry, index) => {
@@ -327,7 +331,10 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
           )}
       </section>
 
+          <div className="list-meta-row">
           <p className="text-sm text-[var(--muted)]" aria-live="polite">{visibleMembers.length} {visibleMembers.length === 1 ? "member" : "members"}{directorySeries ? ` · ${directorySeries} participants` : ""} · {showEventOnly ? "Show/event Chekicha only. Excludes birthday & graduation." : "All Chekicha types, including birthday & graduation."}</p>
+          {visibleMembers.length > 0 && <LayoutToggle />}
+          </div>
       {visibleMembers.length ? (
         <ul className="archive-member-list" role="list" aria-label="Member directory">
           {visibleMembers.map((member, index) => {

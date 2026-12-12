@@ -36,10 +36,22 @@ typography:
     fontSize: "clamp(0.95rem, 0.9rem + 0.35vw, 1.15rem)"
     fontWeight: 650
     lineHeight: 1.25
+  section:
+    fontFamily: "Geist, Segoe UI, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+  input:
+    fontFamily: "Geist, Segoe UI, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
   body:
     fontFamily: "Geist, Segoe UI, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
+  chip:
+    fontFamily: "Geist, Segoe UI, sans-serif"
+    fontSize: "0.8rem"
+    fontWeight: 500
   meta:
     fontFamily: "Geist, Segoe UI, sans-serif"
     fontSize: "0.75rem"
@@ -174,12 +186,19 @@ Team and status colors (LOVE, DREAM, PASSION, TRAINEE, ALL) live in `tokens.css`
 **Body and Display Font:** Geist (fallback Segoe UI, sans-serif). One family carries everything; hierarchy comes from size and weight steps, never a second display face. IBM Plex Mono is loaded but reserved for code-like data, not as a costume.
 
 ### Hierarchy
-- **Page Title** (600, clamp(1.75rem, 3vw, 2.5rem), -0.03em): One per page: Chekicha! timeline, Members, My collection.
+- **Page Title** (600, clamp(1.75rem, 3vw, 2.5rem), -0.03em): One per page: Chekicha! timeline, Members, My collection, and the error and 404 pages.
 - **Month Heading** (650, clamp(1.15rem, 1rem + 0.65vw, 1.45rem), coral): Timeline month groups.
-- **Title** (650, clamp(0.95rem, 0.9rem + 0.35vw, 1.15rem), line-height 1.25): Event names and member names in rows and cards (member names use 0.95rem).
-- **Body** (400, 0.875rem): Status lines, controls, form labels.
-- **Meta** (400, 0.75rem, tabular numerals): Dates, times, statuses, "times" and "copies" labels. Dates and counts are 600 to 650 in coral.
-- **Badge** (600, 0.75rem, uppercase, 0.14em tracking): Team badges and slot labels.
+- **Section** (600, 1.25rem, `--text-lg`): Panel headings such as the Ranking and admin editor titles.
+- **Title** (650, clamp(0.95rem, 0.9rem + 0.35vw, 1.15rem), line-height 1.25): Event names, member names, and the count printed beside a member name, in rows and cards alike.
+- **Input** (400, 1rem): Text fields. 16px keeps iOS from zooming on focus.
+- **Body** (400, 0.875rem): Status lines, controls, form labels, error and empty-state copy. Tailwind `text-xs` and `text-sm` both resolve to 0.875rem here (`--text-xs` is overridden in `tokens.css`), so 14px is the smallest body text.
+- **Chip** (500, 0.8rem): Compact filter chips and the grid rank pill, small enough that four chips fit one row at 375px.
+- **Meta** (400, 0.75rem, tabular numerals): Dates, times, statuses, month totals, slot labels, "times" and "copies" labels. Dates and counts are 600 to 650 in coral.
+- **Badge** (600, 0.75rem, uppercase, 0.14em tracking): Team badges.
+
+**The One Ramp Rule.** A new size is a new role. Reuse the step that matches the job; add a step here before adding a literal in CSS.
+
+Headings use `text-wrap: balance` and paragraphs `text-wrap: pretty`.
 
 **The Tabular Numbers Rule.** Dates, ranks, counts and month totals always use `font-variant-numeric: tabular-nums`.
 
@@ -194,12 +213,12 @@ Mobile-first, one column of controls above the results. The site frame caps at 1
 
 ## Elevation & Depth
 
-Flat with tonal layering. Cards, rows and controls carry no shadow (`box-shadow: none` on `.app-card` and `.app-shell`); separation comes from white sleeves on a near-white page and 1px rule borders.
+Flat with tonal layering. Cards, rows and controls carry no shadow (`box-shadow: none` on `.app-card`); separation comes from white sleeves on a near-white page and 1px rule borders.
 
 **Shadow Vocabulary:**
 - **Modal** (`0 20px 64px` at 20% charcoal in light, 42% in dark): Dialogs and drawers only.
 - **Dropdown** (`0 8px 24px` at 14% in light, 24% in dark): Searchable select menus.
-- **Rank tag** (`0 1px 3px rgb(0 0 0 / 0.12)`): The small rank label sitting on a grid-card photo.
+- **Rank tag** (`--shadow-tag`, `0 1px 3px` at 16% in light, 45% in dark): The small rank label sitting on a grid-card photo.
 
 **The Flat Sleeve Rule.** If it is in the page flow, it has a border, not a shadow. Shadows mean the element floats above the page.
 
@@ -260,7 +279,7 @@ Square, 8px radius, blush fill behind contained images. Missing images show the 
 ## Visual system
 - Chekicha icon-inspired palette: coral (#f57587), turquoise focus (#48cbd2; #147f86 on light surfaces), and a small lime (#c4ff00) underline on FIGHT!. Light uses near-white (#fffafb), white cards, blush (#fff0f3), charcoal text (#29252b), and accessible deep coral text (#b93652). Dark uses charcoal (#201d24), plum cards (#2b2630), and coral accents. Active navigation and filters use soft backgrounds. Existing team/status colors retain their meaning.
 - Geist throughout: semibold headings and dates, regular body and metadata. Tabular numerals for dates/ranks; no editorial serif. No decorative gradients or glass panels.
-- `app/collector.css` supplies the Chekicha palette and layouts on top of the shared primitives. Base spacing, status colors, and motion tokens live in `tokens.css`.
+- `tokens.css` holds every design token: the Chekicha palette for both themes, spacing, type sizes, status and team colors, motion, and shadows. `app/collector.css` supplies the Collector's Album layouts on top of the shared primitives in `app/globals.css`.
 - Real member portraits and original event artwork, never generated mockup portraits. Directory, ranking and participant thumbnails use square frames matching the 1:1 assets; contain images without adding portrait-shaped empty space. Contain show logos; crop special-event portraits carefully.
 - 14px card corners, compact 8px controls, clear focus states, minimum 44px interaction targets.
 

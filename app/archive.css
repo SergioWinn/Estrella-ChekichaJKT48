@@ -1,32 +1,21 @@
-/* Hallmark - pre-emit critique: P5 H5 E4 S5 R5 V4
- * genre: modern-minimal - macrostructure: Command Deck - design-system: design.md - designed-as-app */
+/* Archive shell: header, nav, page heading. */
 .archive-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-lg);
-  padding: var(--space-sm);
-  border-radius: var(--archive-radius-sm);
-  background: var(--surface);
 }
 .archive-brand { grid-column: 1; grid-row: 1; min-width: 0; }
 .archive-wordmark { font-size: clamp(1rem, 2vw, 1.75rem); font-weight: 600; letter-spacing: -0.04em; }
-.archive-brand-purpose { margin-top: var(--space-3xs); font-size: var(--text-xs); color: var(--muted); }
 .archive-brand-credit { margin-top: var(--space-3xs); font-size: var(--text-xs); color: var(--muted); }
 .archive-brand-credit a { color: var(--accent); white-space: nowrap; }
 .archive-brand-credit a:hover { text-decoration: underline; }
-.archive-header .site-nav-shell { grid-row: 2; grid-column: 1 / -1; }
 .archive-header-actions { grid-column: 2; grid-row: 1; }
-.archive-page-heading { display: grid; gap: var(--space-sm); padding-block: var(--space-sm); }
-.archive-page-heading h1 { margin-top: var(--space-2xs); font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; letter-spacing: -0.04em; overflow-wrap: anywhere; min-width: 0; }
+.archive-page-heading { display: grid; gap: var(--space-sm); }
+.archive-page-heading h1 { margin-top: var(--space-2xs); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; min-width: 0; }
 .archive-page-heading p:not(.kicker) { margin-top: var(--space-2xs); color: var(--muted); font-size: var(--text-sm); }
-.archive-text-link { align-self: end; width: fit-content; color: var(--accent); font-size: var(--text-sm); white-space: nowrap; padding-block: var(--space-xs); }
-.archive-text-link:hover, .archive-footer a:hover { text-decoration: underline; }
-.archive-workspace { gap: var(--space-md); }
+.archive-footer a:hover { text-decoration: underline; }
 .archive-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); color: var(--muted); font-size: var(--text-sm); }
 .archive-summary strong { color: var(--foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
-.archive-controls > .app-card { border-radius: var(--archive-radius-sm); background: var(--surface); padding: var(--space-sm); }
 .member-ranking { scroll-margin-top: var(--space-lg); border-block: 1px solid var(--border); padding-block: var(--space-md); }
 .member-ranking h2 { font-size: var(--text-lg); font-weight: 600; }
 .member-ranking header p { max-width: 70ch; font-size: var(--text-xs); color: var(--muted); margin-block: var(--space-2xs) var(--space-sm); }
@@ -37,6 +26,10 @@
 }
 @media (min-width: 1024px) {
   .archive-header { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .archive-header .site-nav-shell { grid-row: 1; grid-column: 2; }
   .archive-header-actions { grid-column: 3; }
 }
+/* 44px hit areas for standalone links without moving the layout. The wordmark grows upward only,
+   so it never takes clicks from the credit link 4px below it. */
+.archive-wordmark, .archive-support-link { position: relative; }
+.archive-wordmark::before { content: ""; position: absolute; inset: -23px 0 0; }
+.archive-support-link::before { content: ""; position: absolute; inset: -12px -4px; }

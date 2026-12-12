@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 export type ListLayout = "list" | "grid";
 
@@ -28,7 +29,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-function setLayout(layout: ListLayout) {
+function applyLayout(layout: ListLayout) {
   document.documentElement.dataset.listLayout = layout;
   try {
     window.localStorage.setItem(STORAGE_KEY, layout);
@@ -36,6 +37,54 @@ function setLayout(layout: ListLayout) {
     // Storage can be unavailable (private mode); the choice still applies until reload.
   }
   for (const listener of listeners) listener();
+}
+
+const CARD_SELECTOR = ".archive-member-list > li > .archive-member-row, .timeline-rows .timeline-row";
+const PHOTO_SELECTOR = ".archive-card-photo, .timeline-art";
+// Only cards on screen get morph names; more would only cost snapshot memory.
+const MORPH_LIMIT = 40;
+
+/** Names the cards in view so each one travels from its row to its tile; returns an undo. */
+function nameVisibleCards() {
+  const named: HTMLElement[] = [];
+  for (const card of document.querySelectorAll<HTMLElement>(CARD_SELECTOR)) {
+    if (named.length >= MORPH_LIMIT * 2) break;
+    const box = card.getBoundingClientRect();
+    if (box.bottom <= 0 || box.top >= window.innerHeight || box.width === 0) continue;
+    const id = named.length;
+    card.style.viewTransitionName = `layout-card-${id}`;
+    card.style.setProperty("view-transition-class", "layout-card");
+    named.push(card);
+    const photo = card.querySelector<HTMLElement>(PHOTO_SELECTOR);
+    if (photo) {
+      photo.style.viewTransitionName = `layout-photo-${id}`;
+      named.push(photo);
+    }
+  }
+  return () => {
+    for (const element of named) {
+      element.style.viewTransitionName = "";
+      element.style.removeProperty("view-transition-class");
+    }
+  };
+}
+
+function setLayout(layout: ListLayout) {
+  if (readLayout() === layout) return;
+  const root = document.documentElement;
+  const doc = document as Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
+  if (!doc.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    applyLayout(layout);
+    return;
+  }
+  const clearNames = nameVisibleCards();
+  root.classList.add("layout-morph");
+  // flushSync so the pressed toggle button is already in the new snapshot.
+  const transition = doc.startViewTransition(() => flushSync(() => applyLayout(layout)));
+  transition.finished.finally(() => {
+    clearNames();
+    root.classList.remove("layout-morph");
+  });
 }
 
 /**

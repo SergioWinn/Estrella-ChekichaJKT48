@@ -1,5 +1,8 @@
 "use client";
-import { useMemo, useState } from "react";
+import { memo, startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { ArchiveImage } from "@/components/ArchiveImage";
+import { ART_SIZES, ART_SIZES_EAGER } from "@/lib/image-url.ts";
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
 import { LayoutToggle } from "@/components/LayoutToggle";
@@ -15,6 +18,19 @@ const eventDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "shor
 function monthId(month: string) {
   return `month-${month.toLowerCase().replaceAll(" ", "-")}`;
 }
+
+/* Rows render in chunks: the first screenful at once, the rest while the browser is idle, so a filter change
+   only pays for what is on screen. The full list still lands in the DOM within a few seconds (find-in-page). */
+const FIRST_ROWS = 24;
+const ROW_CHUNK = 40;
+const whenIdle = (callback: () => void) => {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(callback, { timeout: 500 });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(callback, 50);
+  return () => clearTimeout(id);
+};
 
 export function TimelineClient({ events }: { events: TimelineEvent[] }) {
   const [filterType, setFilterType] = useState("All");
@@ -32,7 +48,40 @@ export function TimelineClient({ events }: { events: TimelineEvent[] }) {
     () => filterTimelineEvents(events, filterType, rouletteSeries, activeTeam, query, memberFilter, memberStatus),
     [events, filterType, rouletteSeries, activeTeam, query, memberFilter, memberStatus],
   );
-  const sections = useMemo(() => groupTimelineByMonth(filtered), [filtered]);
+  /* The list trails the controls: typing and filter clicks paint first, the rows follow when React has time. */
+  const listed = useDeferredValue(filtered);
+  const sections = useMemo(() => groupTimelineByMonth(listed), [listed]);
+  const [rendered, setRendered] = useState({ list: listed, count: FIRST_ROWS });
+  const rowLimit = rendered.list === listed ? rendered.count : FIRST_ROWS;
+
+  useEffect(() => {
+    if (rowLimit >= listed.length) return;
+    return whenIdle(() => startTransition(() => setRendered({ list: listed, count: rowLimit + ROW_CHUNK })));
+  }, [listed, rowLimit]);
+
+  /* A month link or a #month-… URL can point past what has rendered: render through that month, then scroll. */
+  function rowsThrough(id: string) {
+    let total = 0;
+    for (const [month, rows] of sections) {
+      total += rows.length;
+      if (monthId(month) === id) return total;
+    }
+    return 0;
+  }
+
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id.startsWith("month-") || document.getElementById(id)) return;
+    const through = rowsThrough(id);
+    if (!through) return;
+    // A microtask, because flushSync cannot run while React is committing this effect.
+    queueMicrotask(() => {
+      flushSync(() => setRendered({ list: listed, count: through }));
+      document.getElementById(id)?.scrollIntoView();
+    });
+    // Runs once for the URL the page was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const members = useMemo(() => {
     const options = new Map<string, { label: string; sortName: string }>();
     for (const event of events) {
@@ -90,62 +139,26 @@ export function TimelineClient({ events }: { events: TimelineEvent[] }) {
         <div className="timeline-layout">
           <nav className="timeline-month-nav" aria-label="Jump to month">
             <p>Jump to month</p>
-            {sections.map(([month, rows]) => <a key={month} href={`#${monthId(month)}`}><span>{month}</span><span>{rows.length}</span></a>)}
+            {sections.map(([month, rows]) => <a key={month} href={`#${monthId(month)}`} onClick={() => {
+              const through = rowsThrough(monthId(month));
+              // Render the target before the browser follows the link, so the anchor exists to scroll to.
+              if (through > rowLimit) flushSync(() => setRendered({ list: listed, count: through }));
+            }} aria-label={`${month}, ${rows.length} ${rows.length === 1 ? "event" : "events"}`}><span>{month}</span><span aria-hidden="true">{rows.length}</span></a>)}
           </nav>
           <div className="timeline-results">
-            {sections.map(([month, rows], sectionIndex) => (
-              <section className="timeline-month" key={month} aria-labelledby={monthId(month)}>
-                <h2 id={monthId(month)} tabIndex={-1}>{month}<span>{rows.length} {rows.length === 1 ? "event" : "events"}</span></h2>
-                <div className="timeline-rows">
-                  {rows.map((row, index) => {
-                    const card = buildTimelineCardState(row);
-                    const artwork = card.isSingle ? card.members[0].avatarUrl : row.event_image_url;
-                    const date = new Date(row.start_time);
-                    return (
-                      <article key={row.id || row.event_name + row.start_time} className="timeline-row">
-                        <div className="timeline-art">
-                          {artwork ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={artwork} alt="" loading={sectionIndex === 0 && index < 4 ? "eager" : "lazy"} decoding="async" />
-                          ) : <MediaPlaceholder className="timeline-art-placeholder" />}
-                        </div>
-                        <div className="timeline-event">
-                          <div className="timeline-event-meta">
-                            <time dateTime={row.start_time}>{Number.isNaN(date.getTime()) ? "Date unavailable" : eventDay.format(date)}</time>
-                            <span>{formatEventTime(row.start_time, row.end_time)} WIB</span>
-                          </div>
-                          <h3>{row.event_name || "Untitled event"}</h3>
-                          {(!card.isSingle || row.event_name !== card.eventType) && (
-                            <div className="timeline-badges">
-                              <span>{card.eventType}</span>
-                              <EventTeamBadge team={getEffectiveEventTeam(row.event_name, row.event_type, row.event_team)} eventType={row.event_type} compact />
-                            </div>
-                          )}
-                        </div>
-                        <ul className="timeline-slots" aria-label={card.isSingle ? "Member" : "Roulette results"}>
-                          {card.members.map((member, memberIndex) => (
-                            <li className="timeline-slot" data-waiting={member.waiting || undefined} key={memberIndex}>
-                              {!card.isSingle && (
-                                <span className="timeline-slot-photo" aria-hidden="true">
-                                  {member.avatarUrl ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={member.avatarUrl} alt="" loading="lazy" decoding="async" />
-                                  ) : member.waiting ? "–" : member.name.slice(0, 1)}
-                                </span>
-                              )}
-                              <span className="timeline-slot-text">
-                                <span>{card.isSingle ? "Member" : `Slot ${memberIndex === 0 ? "A" : "B"}`}</span>
-                                <strong>{member.waiting && !card.isSingle ? "Awaiting result" : member.name}</strong>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+            {sections.map(([month, rows], sectionIndex) => {
+              const before = sections.slice(0, sectionIndex).reduce((total, [, earlier]) => total + earlier.length, 0);
+              if (before >= rowLimit) return null;
+              const visible = rows.slice(0, rowLimit - before);
+              return (
+                <section className="timeline-month" key={month} aria-labelledby={monthId(month)}>
+                  <h2 id={monthId(month)} tabIndex={-1}>{month}<span className="sr-only">, </span><span>{rows.length} {rows.length === 1 ? "event" : "events"}</span></h2>
+                  <div className="timeline-rows">
+                    {visible.map((row, index) => <TimelineRow key={row.id || row.event_name + row.start_time} row={row} eager={sectionIndex === 0 && index < 4} />)}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -154,3 +167,49 @@ export function TimelineClient({ events }: { events: TimelineEvent[] }) {
     </div>
   );
 }
+
+/* Memoised: rows already on screen do not re-render when more rows arrive or a filter keeps them. */
+const TimelineRow = memo(function TimelineRow({ row, eager }: { row: TimelineEvent; eager: boolean }) {
+  const card = buildTimelineCardState(row);
+  const artwork = card.isSingle ? card.members[0].avatarUrl : row.event_image_url;
+  const date = new Date(row.start_time);
+  return (
+    <article className="timeline-row">
+      <div className="timeline-art">
+        {artwork ? (
+          <ArchiveImage src={artwork} sizes={eager ? ART_SIZES_EAGER : ART_SIZES} loading={eager ? "eager" : "lazy"} decoding="async" />
+        ) : <MediaPlaceholder className="timeline-art-placeholder" />}
+      </div>
+      <div className="timeline-event">
+        <div className="timeline-event-meta">
+          <time dateTime={row.start_time}>{Number.isNaN(date.getTime()) ? "Date unavailable" : eventDay.format(date)}</time>
+          <span>{formatEventTime(row.start_time, row.end_time)} WIB</span>
+        </div>
+        <h3>{row.event_name || "Untitled event"}</h3>
+        {(!card.isSingle || row.event_name !== card.eventType) && (
+          <div className="timeline-badges">
+            <span>{card.eventType}</span>
+            <EventTeamBadge team={getEffectiveEventTeam(row.event_name, row.event_type, row.event_team)} eventType={row.event_type} compact />
+          </div>
+        )}
+      </div>
+      <ul className="timeline-slots" aria-label={card.isSingle ? "Member" : "Roulette results"}>
+        {card.members.map((member, memberIndex) => (
+          <li className="timeline-slot" data-waiting={member.waiting || undefined} key={memberIndex}>
+            {!card.isSingle && (
+              <span className="timeline-slot-photo" aria-hidden="true">
+                {member.avatarUrl ? (
+                  <ArchiveImage src={member.avatarUrl} sizes="auto, 2rem" loading="lazy" decoding="async" />
+                ) : member.waiting ? "–" : member.name.slice(0, 1)}
+              </span>
+            )}
+            <span className="timeline-slot-text">
+              <span>{card.isSingle ? "Member" : `Slot ${memberIndex === 0 ? "A" : "B"}`}</span>
+              <strong>{member.waiting && !card.isSingle ? "Awaiting result" : member.name}</strong>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+});

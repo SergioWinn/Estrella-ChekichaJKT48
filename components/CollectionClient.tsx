@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
+import { LayoutToggle } from "@/components/LayoutToggle";
 import { PendingSubmitButton } from "@/components/PendingSubmitButton";
 import { CloseIcon } from "@/components/UiIcons";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
@@ -412,13 +413,16 @@ export function CollectionClient({
           </div>
       </details>
 
-      <p role="status" className="text-sm text-[var(--muted)] empty:absolute">
+      <div className="list-meta-row">
+      <p role="status" className="text-sm text-[var(--muted)]">
         {entries.length > 0 && (hasActiveFilter || memberName) && (
           visibleMembers.length
             ? `Showing ${visibleQuantity} Chekicha · ${visibleMembers.length} ${visibleMembers.length === 1 ? "member" : "members"}`
             : memberName ? "No members match this search and filters." : "No matches. Try different filters."
         )}
       </p>
+      {visibleMembers.length > 0 && <LayoutToggle />}
+      </div>
       {visibleMembers.length > 0 && (
         <ul className="archive-member-list" role="list" aria-label="Collection by member">
           {visibleMembers.map((member, index) => (

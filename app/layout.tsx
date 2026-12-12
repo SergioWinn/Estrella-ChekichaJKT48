@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   },
 };
 
+const listLayoutInitScript = `try { if (window.localStorage.getItem("chekicha-list-layout") === "grid") document.documentElement.dataset.listLayout = "grid"; } catch (_error) {}`;
+
 const themeInitScript = `(() => {
   try {
     const storageKey = "chekicha-theme";
@@ -53,6 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" data-theme="light" className={`${geist.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: listLayoutInitScript }} />
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-3 focus:text-[var(--foreground)]">Skip to content</a>
         <div className="site-frame mx-auto min-h-screen max-w-[110rem] px-4 py-4 sm:px-6 lg:px-8">
           <header className="site-header archive-header app-shell">

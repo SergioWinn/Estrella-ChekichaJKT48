@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { ArchiveImage } from "@/components/ArchiveImage";
+import { CARD_SIZES, CARD_SIZES_EAGER } from "@/lib/image-url.ts";
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
 import { LayoutToggle } from "@/components/LayoutToggle";
@@ -94,8 +96,7 @@ function MemberHistoryDialog({ member, onClose, onManage }: { member: MemberColl
           <div className="flex min-w-0 items-center gap-3" tabIndex={-1} autoFocus>
             <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-strong)] sm:size-16">
               {member.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={member.avatarUrl} alt="" className="h-full w-full object-cover" />
+                <ArchiveImage src={member.avatarUrl} sizes="4rem" className="h-full w-full object-cover" />
               ) : (
                 <span className="text-lg font-bold text-[var(--foreground)]">{(member.name || "?").slice(0, 1).toUpperCase()}</span>
               )}
@@ -430,8 +431,7 @@ export function CollectionClient({
               <button type="button" className="archive-member-row" aria-haspopup="dialog" onClick={() => setSelectedMemberId(member.id)}>
                 <span className="archive-card-photo" aria-hidden="true">
                   {member.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={member.avatarUrl} alt="" loading={index < 8 ? "eager" : "lazy"} decoding="async" />
+                    <ArchiveImage src={member.avatarUrl} sizes={index < 8 ? CARD_SIZES_EAGER : CARD_SIZES} loading={index < 8 ? "eager" : "lazy"} decoding="async" />
                   ) : (member.name || "?").slice(0, 1).toUpperCase()}
                 </span>
                 <span className="archive-member-identity">

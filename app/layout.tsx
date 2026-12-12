@@ -58,7 +58,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script dangerouslySetInnerHTML={{ __html: listLayoutInitScript }} />
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-3 focus:text-[var(--foreground)]">Skip to content</a>
         <div className="site-frame mx-auto min-h-screen max-w-[110rem] px-4 py-4 sm:px-6 lg:px-8">
-          <header className="site-header archive-header app-shell">
+          <header className="archive-header">
             <div className="archive-brand">
               <Link href="/" className="archive-wordmark"><span>JKT48</span> Chekicha! Archive</Link>
               <p className="archive-brand-credit">by <a href="https://x.com/estrellawin19" target="_blank" rel="noopener noreferrer">@estrellawin19</a></p>
@@ -82,7 +82,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <main id="main-content" tabIndex={-1}>{children}</main>
           <footer className="archive-footer">
             <p>Developed by <a href="https://x.com/estrellawin19" target="_blank" rel="noopener noreferrer">@estrellawin19</a></p>
-            <a href="https://tako.id/Sportagame19Win" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 whitespace-nowrap"><SupportIcon className="size-3.5" />Support via Tako</a>
+            <a href="https://tako.id/Sportagame19Win" target="_blank" rel="noopener noreferrer" className="archive-support-link inline-flex items-center gap-2 whitespace-nowrap"><SupportIcon className="size-3.5" />Support via Tako</a>
           </footer>
         </div>
       </body>

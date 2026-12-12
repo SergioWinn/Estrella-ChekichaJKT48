@@ -37,7 +37,7 @@ The application is intentionally kept small and split by responsibility inside o
 - `lib/` contains Supabase clients, archive transforms, server-side loaders, and server actions.
 - `proxy.ts` protects authenticated and role-gated routes.
 - `design.md` defines the locked visual system and page-family rules.
-- `tokens.css` contains shared typography, spacing, color, motion, radius, and shadow tokens.
+- `tokens.css` contains the Chekicha palette plus shared typography, spacing, status, motion, and shadow tokens.
 
 This keeps the browser-facing UI simple while centralizing data access, auth checks, and mutation logic in a small set of server-side helpers.
 

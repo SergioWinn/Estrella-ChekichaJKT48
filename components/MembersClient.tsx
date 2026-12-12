@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
 
+import { ArchiveImage } from "@/components/ArchiveImage";
+import { CARD_SIZES, CARD_SIZES_EAGER } from "@/lib/image-url.ts";
 import { EventTeamBadge } from "@/components/EventTeamBadge";
 import { FilterPill } from "@/components/FilterPill";
 import { LayoutToggle } from "@/components/LayoutToggle";
@@ -276,8 +278,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
                     <span className="member-ranking-place">#{entry.rank}</span>
                     <span className="archive-card-photo" aria-hidden="true">
                       {avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={avatar} alt="" loading={index < 8 ? "eager" : "lazy"} decoding="async" />
+                        <ArchiveImage src={avatar} sizes={index < 8 ? CARD_SIZES_EAGER : CARD_SIZES} loading={index < 8 ? "eager" : "lazy"} decoding="async" />
                       ) : name.slice(0, 1).toUpperCase()}
                     </span>
                     <span className="archive-member-identity"><strong>{name}</strong></span>
@@ -345,8 +346,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
                 <button type="button" className="archive-member-row" aria-haspopup="dialog" onClick={() => setSelectedMemberId(member.id)}>
                   <span className="archive-card-photo" aria-hidden="true">
                     {member.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={member.avatar_url} alt="" loading={index < 8 ? "eager" : "lazy"} decoding="async" />
+                      <ArchiveImage src={member.avatar_url} sizes={index < 8 ? CARD_SIZES_EAGER : CARD_SIZES} loading={index < 8 ? "eager" : "lazy"} decoding="async" />
                     ) : (member.nickname || "?").slice(0, 1).toUpperCase()}
                   </span>
                   <span className="archive-member-identity">
@@ -522,8 +522,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
               <div className="grid min-w-0 flex-1 grid-cols-[minmax(3.5rem,24%)_minmax(0,1fr)] items-start gap-3">
                 <div className="archive-card-photo">
                   {selectedMember.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={selectedMember.avatar_url} alt="" />
+                    <ArchiveImage src={selectedMember.avatar_url} sizes="(min-width: 48rem) 8rem, 24vw" />
                   ) : (
                     <span className="text-6xl font-bold text-[var(--foreground)]">{(selectedMember.nickname || "?").slice(0, 1).toUpperCase()}</span>
                   )}
@@ -568,8 +567,7 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
                       <article key={row.id} className="directory-history-row">
                         <div className="archive-card-photo">
                           {row.event_image_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={row.event_image_url} alt="" loading="lazy" decoding="async" />
+                            <ArchiveImage src={row.event_image_url} sizes="auto, 3.5rem" loading="lazy" decoding="async" />
                           ) : (
                             <MediaPlaceholder />
                           )}

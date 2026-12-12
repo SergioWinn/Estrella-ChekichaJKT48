@@ -1,5 +1,7 @@
 type OrderDirection = "asc" | "desc";
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
 interface SelectOptions {
   filters?: Record<string, string | number | boolean>;
   orderBy?: string;
@@ -34,6 +36,9 @@ export async function supabaseSelect<T>(table: string, select: string, options: 
   const apiKey = requiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   const response = await fetch(buildRestUrl(table, select, options), {
     cache: "no-store",
+    // A stalled request would otherwise hold the page on its loading state forever;
+    // failing lets app/error.tsx offer a retry instead.
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       apikey: apiKey,
       Authorization: `Bearer ${apiKey}`,

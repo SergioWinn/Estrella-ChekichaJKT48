@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildMemberArchive, buildOverviewSnapshot, compareMembersByLastCheki, getMemberChekiSummary, memberSortName } from "../lib/archive-data.ts";
+import { buildMemberArchive, buildOverviewSnapshot, compareMembersByLastCheki, formatChekiDuration, getMemberChekiSummary, memberChekiSeconds, memberSortName, memberTicketQuota } from "../lib/archive-data.ts";
 
 test("buildOverviewSnapshot counts sessions, pending slots, ranks ties, and limits recent assignments", () => {
   const rows = [
@@ -234,4 +234,37 @@ test("member lists and comparison ties use full names before nicknames", () => {
   ];
   assert.deepEqual(members.toSorted((left, right) => memberSortName(left).localeCompare(memberSortName(right))).map((member) => member.id), ["a", "b"]);
   assert.deepEqual(members.toSorted(compareMembersByLastCheki).map((member) => member.id), ["a", "b"]);
+});
+
+test("a member's ticket quota counts only the slots she filled", () => {
+  const show = { event_type: "Roulette", slot_mode: 2, member_id_a: "michi", member_id_b: "grace" };
+  assert.equal(memberTicketQuota(show, "michi"), 20);
+  assert.equal(memberTicketQuota({ ...show, member_id_b: "michi" }, "michi"), 40);
+  assert.equal(memberTicketQuota({ ...show, slot_mode: 1, member_id_b: "michi" }, "michi"), 20);
+  assert.equal(memberTicketQuota(show, "alya"), 0);
+  assert.equal(memberTicketQuota({ event_type: "Birthday", slot_mode: 1, member_id_a: "alya", member_id_b: null }, "alya"), 40);
+
+  const { ticketQuotaMap } = buildMemberArchive([
+    { id: "1", start_time: "2026-07-01T10:00:00+07:00", ...show },
+    { id: "2", start_time: "2026-07-02T10:00:00+07:00", event_type: "Birthday", slot_mode: 1, member_id_a: "michi", member_id_b: null },
+  ]);
+  assert.deepEqual(ticketQuotaMap, { michi: 60, grace: 20 });
+});
+
+test("cheki time is 30 seconds per show ticket and 60 per birthday or graduation ticket", () => {
+  const show = { event_type: "Roulette", slot_mode: 2, member_id_a: "michi", member_id_b: "michi" };
+  assert.equal(memberChekiSeconds(show, "michi"), 40 * 30);
+  assert.equal(memberChekiSeconds({ event_type: "Graduation", slot_mode: 1, member_id_a: "michi", member_id_b: null }, "michi"), 40 * 60);
+  assert.equal(memberChekiSeconds(show, "grace"), 0);
+
+  const { chekiSecondsMap } = buildMemberArchive([
+    { id: "1", start_time: "2026-07-01T10:00:00+07:00", event_type: "Roulette", slot_mode: 1, member_id_a: "michi", member_id_b: null },
+    { id: "2", start_time: "2026-07-02T10:00:00+07:00", event_type: "Birthday", slot_mode: 1, member_id_a: "michi", member_id_b: null },
+  ]);
+  assert.equal(chekiSecondsMap.michi, 10 * 60 + 40 * 60);
+
+  assert.equal(formatChekiDuration(0), "0 min");
+  assert.equal(formatChekiDuration(40 * 60), "40 min");
+  assert.equal(formatChekiDuration(60 * 60), "1 h");
+  assert.equal(formatChekiDuration(140 * 60 + 30), "2 h 20 min");
 });

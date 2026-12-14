@@ -416,6 +416,11 @@ html.layout-morph::view-transition-old(.layout-card), html.layout-morph::view-tr
 
 /* Error and not-found states (app/error.tsx, app/not-found.tsx) */
 .archive-error { display: grid; justify-items: start; gap: 0.75rem; max-inline-size: 36rem; padding-block: 1.5rem 2rem; }
+/* Ticket quota explanation in the member dialog: collapsed by default, a quiet meta-sized line. */
+.quota-note > summary { justify-content: start; inline-size: fit-content; min-block-size: 2.75rem; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
+.quota-note > summary:hover { color: var(--accent); }
+.quota-note > p { max-inline-size: 60ch; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+
 .archive-error h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
 .archive-error h1:focus { outline: none; }
 .archive-error p { color: var(--muted-strong); font-size: 0.875rem; line-height: 1.5; max-inline-size: 60ch; }

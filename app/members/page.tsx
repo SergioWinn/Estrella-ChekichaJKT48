@@ -10,12 +10,14 @@ export const dynamic = "force-dynamic";
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
   const [members, archiveRows, { profile }] = await Promise.all([loadMembers(), loadMemberArchiveRows(), getSessionContext()]);
-  const { limitedHistoryMap, totalMap, showEventStatsMap } = buildMemberArchive(archiveRows);
+  const { limitedHistoryMap, totalMap, showEventStatsMap, ticketQuotaMap, chekiSecondsMap } = buildMemberArchive(archiveRows);
   const { leaderboard } = buildOverviewSnapshot(archiveRows);
   const browserItems = members.map((member) => ({
     ...member,
     history: limitedHistoryMap[member.id] ?? [],
     totalCheki: totalMap[member.id] ?? 0,
+    ticketQuota: ticketQuotaMap[member.id] ?? 0,
+    chekiSeconds: chekiSecondsMap[member.id] ?? 0,
     showEventCheki: showEventStatsMap[member.id]?.showEventCheki ?? 0,
     lastShowEventTime: showEventStatsMap[member.id]?.lastShowEventTime ?? null,
   }));

@@ -13,7 +13,7 @@ import { LayoutToggle } from "@/components/LayoutToggle";
 import { MediaPlaceholder } from "@/components/MediaPlaceholder";
 import { CloseIcon } from "@/components/UiIcons";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
-import { compareMembersByLastCheki, getMemberChekiSummary, memberMatchesQuery, memberSortName } from "@/lib/archive-data.ts";
+import { compareMembersByLastCheki, getMemberChekiSummary, memberMatchesQuery, formatChekiDuration, memberSortName } from "@/lib/archive-data.ts";
 import { getLineupComparison, type ChekiScheduleShow } from "@/lib/cheki-schedule.ts";
 import { copyComparisonImage } from "@/lib/comparison-image.ts";
 import { formatEventDate } from "@/lib/format.ts";
@@ -72,6 +72,8 @@ function isRankingView() {
 interface MemberBrowserItem extends MemberRecord, MemberChekiStats {
   history: MemberHistoryEntry[];
   totalCheki: number;
+  ticketQuota: number;
+  chekiSeconds: number;
 }
 
 export function MembersClient({ members, leaderboard, rouletteSeriesOptions, initialQuery = "", canCopyImage = false }: {
@@ -541,6 +543,15 @@ export function MembersClient({ members, leaderboard, rouletteSeriesOptions, ini
                     </span>
                   </div>
                   <p className="text-sm text-[var(--muted)]">Show/event: {selectedMember.showEventCheki} {selectedMember.showEventCheki === 1 ? "time" : "times"} · Last: {selectedMember.lastShowEventTime ? formatEventDate(selectedMember.lastShowEventTime) : "Not recorded"}</p>
+                  {selectedMember.ticketQuota > 0 && (
+                    <div>
+                      <p className="text-sm text-[var(--muted)]">Up to {selectedMember.ticketQuota.toLocaleString("en-US")} tickets · about {formatChekiDuration(selectedMember.chekiSeconds)}</p>
+                      <details className="app-disclosure quota-note">
+                        <summary>How is this counted?</summary>
+                        <p>Show: 20 tickets per slot, 30 seconds each. Birthday and graduation: 40 tickets, 60 seconds each. Some go unused, so the real count can be lower.</p>
+                      </details>
+                    </div>
+                  )}
                   <p className="text-xs leading-6 text-[var(--muted-strong)] sm:text-sm">
                     Last Chekicha (all types): {selectedMember.history[0] ? formatEventDate(selectedMember.history[0].start_time) : "Not recorded"}. Includes birthday & graduation.
                   </p>

@@ -35,6 +35,35 @@ export function getEventSeries(event: Pick<ChekichaRow, "event_series" | "event_
   return (event.event_series || event.event_name || "").trim();
 }
 
+/* Chekicha ticket quota: 20 per Show slot, 40 per Birthday or Graduation session. A quota, not a count of
+   cheki taken: tickets can go unused (forfeited, photo not saved, app issues). Pending slots still count.
+   Each ticket is 30 seconds at a Show and 60 seconds at a Birthday or Graduation, so time is a quota too. */
+export const TICKETS_PER_SHOW_SLOT = 20;
+export const TICKETS_PER_SPECIAL_SESSION = 40;
+export const SECONDS_PER_SHOW_TICKET = 30;
+export const SECONDS_PER_SPECIAL_TICKET = 60;
+
+/** The share of a session's quota that belongs to one member: the slots she filled. */
+export function memberTicketQuota(row: Pick<ChekichaRow, "event_type" | "slot_mode" | "member_id_a" | "member_id_b">, memberId: string): number {
+  if (!isShowEvent(row.event_type)) return row.member_id_a === memberId ? TICKETS_PER_SPECIAL_SESSION : 0;
+  const slots = Number(row.member_id_a === memberId) + Number(row.slot_mode === 2 && row.member_id_b === memberId);
+  return slots * TICKETS_PER_SHOW_SLOT;
+}
+
+/** A member's Chekicha time quota in seconds: her ticket quota at each session times that session's ticket length. */
+export function memberChekiSeconds(row: Pick<ChekichaRow, "event_type" | "slot_mode" | "member_id_a" | "member_id_b">, memberId: string): number {
+  return memberTicketQuota(row, memberId) * (isShowEvent(row.event_type) ? SECONDS_PER_SHOW_TICKET : SECONDS_PER_SPECIAL_TICKET);
+}
+
+/** "2 h 20 min", "40 min", "1 h": whole minutes, rounded down. */
+export function formatChekiDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${minutes} min`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
 export function countPendingSlots(rows: Pick<ChekichaRow, "member_id_a" | "member_id_b" | "slot_mode">[]): number {
   let pending = 0;
 
@@ -221,12 +250,16 @@ export function memberMatchesQuery(member: MemberRecord, query: string): boolean
 export function buildMemberArchive(rows: MemberHistoryEntry[]) {
   const historyMap: Record<string, MemberHistoryEntry[]> = {};
   const showEventStatsMap: Record<string, MemberChekiStats> = {};
+  const ticketQuotaMap: Record<string, number> = {};
+  const chekiSecondsMap: Record<string, number> = {};
 
   for (const row of rows) {
     const memberIds = new Set([row.member_id_a, row.member_id_b].filter(Boolean) as string[]);
     for (const memberId of memberIds) {
       historyMap[memberId] ??= [];
       historyMap[memberId].push(row);
+      ticketQuotaMap[memberId] = (ticketQuotaMap[memberId] ?? 0) + memberTicketQuota(row, memberId);
+      chekiSecondsMap[memberId] = (chekiSecondsMap[memberId] ?? 0) + memberChekiSeconds(row, memberId);
       if (isShowEvent(row.event_type)) {
         const count = Number(row.member_id_a === memberId) + Number((row.slot_mode || 1) === 2 && row.member_id_b === memberId);
         if (!count) continue;
@@ -247,7 +280,7 @@ export function buildMemberArchive(rows: MemberHistoryEntry[]) {
     limitedHistoryMap[memberId] = memberRows.slice(0, 12);
   }
 
-  return { limitedHistoryMap, totalMap, showEventStatsMap };
+  return { limitedHistoryMap, totalMap, showEventStatsMap, ticketQuotaMap, chekiSecondsMap };
 }
 
 export function getMemberChekiSummary(

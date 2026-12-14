@@ -193,7 +193,9 @@ Team and status colors (LOVE, DREAM, PASSION, TRAINEE, ALL) live in `tokens.css`
 - **Input** (400, 1rem): Text fields. 16px keeps iOS from zooming on focus.
 - **Body** (400, 0.875rem): Status lines, controls, form labels, error and empty-state copy. Tailwind `text-xs` and `text-sm` both resolve to 0.875rem here (`--text-xs` is overridden in `tokens.css`), so 14px is the smallest body text.
 - **Chip** (500, 0.8rem): Compact filter chips and the grid rank pill, small enough that four chips fit one row at 375px.
-- **Meta** (400, 0.75rem, tabular numerals): Dates, times, statuses, month totals, slot labels, "times" and "copies" labels. Dates and counts are 600 to 650 in coral.
+- **Meta** (400, 0.75rem, tabular numerals): Dates, times, statuses, month totals, slot labels, "times" and "copies" labels, ticket quotas. Dates and counts are 600 to 650 in coral.
+
+**The Quota Rule.** Ticket figures are a quota (20 per show slot, 40 per birthday or graduation session), never a count of cheki taken: tickets can go unused. Chekicha time (30 seconds per show ticket, 60 per birthday or graduation ticket) is the same quota in other units. Both are detail, not headline: they appear only in the member dialog as one short line ("Up to 200 tickets · about 2 h 20 min"), with the explanation folded into a collapsed "How is this counted?" disclosure beneath it. Lists, cards and status lines never show them.
 - **Badge** (600, 0.75rem, uppercase, 0.14em tracking): Team badges.
 
 **The One Ramp Rule.** A new size is a new role. Reuse the step that matches the job; add a step here before adding a literal in CSS.
